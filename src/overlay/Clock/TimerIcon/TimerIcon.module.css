@@ -1,0 +1,32 @@
+.timer-icon-container {
+  width: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  opacity: 0;
+
+  transition:
+    width 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+.timer-icon {
+  display: block;
+  width: 0.9em;
+  height: 0.9em;
+  transform: translateX(-100%);
+
+  transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.timer-icon-container.show {
+  width: 1em;
+  opacity: 1;
+}
+
+.timer-icon-container.show .timer-icon {
+  transform: translateX(0);
+}
+
+.fill {
+  transition: stroke-dasharray 300ms ease-out;
+}

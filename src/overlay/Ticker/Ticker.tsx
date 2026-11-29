@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import Dots from "../Dots/Dots";
 import css from "./Ticker.module.css";
+import Clock from "../Clock/Clock";
 
 export default function Ticker({ clockOnly }: { clockOnly?: boolean }) {
   return (
     <div className={clsx(css.ticker, clockOnly && css.clockOnly)}>
-      <div className={css.clock}>00:00:00</div>
+      <Clock />
       {!clockOnly && (
         <div className={css.viewport}>
           <div className={css.content}>
