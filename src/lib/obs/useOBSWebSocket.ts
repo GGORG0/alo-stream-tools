@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocalStorage } from "@mantine/hooks";
 import OBSWebSocket, {
   EventSubscription,
   type OBSEventTypes,
@@ -15,12 +16,16 @@ export type OBSConnectionStatus =
   | "connected"
   | "reconnecting";
 
+/** Where to connect. Persisted in localStorage, password included. */
+export interface OBSCredentials {
+  /** obs-websocket server URL, e.g. ws://127.0.0.1:4455 */
+  url: string;
+  /** Server password; "" when authentication is disabled in OBS. */
+  password: string;
+}
+
 export interface UseOBSWebSocketOptions {
-  /** obs-websocket server URL. Default: ws://127.0.0.1:4455 */
-  url?: string;
-  /** Server password (leave undefined if authentication is disabled). */
-  password?: string;
-  /** Connect on mount and whenever url/password change. Default: true */
+  /** Connect on mount when credentials are stored. Default: true */
   autoConnect?: boolean;
   /** Retry (with exponential backoff) after a failed attempt or dropped connection. Default: true */
   reconnect?: boolean;
@@ -35,6 +40,8 @@ export interface UseOBSWebSocketOptions {
    *   EventSubscription.All | EventSubscription.InputVolumeMeters
    */
   eventSubscriptions?: number;
+  /** localStorage key the credentials are kept under. Default: "obs-credentials" */
+  storageKey?: string;
 }
 
 export interface UseOBSWebSocketResult {
@@ -42,10 +49,15 @@ export interface UseOBSWebSocketResult {
   obs: OBSWebSocket;
   status: OBSConnectionStatus;
   isConnected: boolean;
-  /** Last connection error, cleared on the next successful connection. */
+  /** Last connection error, cleared on the next attempt or on disconnect. */
   error: Error | null;
-  /** Connect manually, optionally overriding url/password for this attempt. */
-  connect: (override?: { url?: string; password?: string }) => Promise<void>;
+  /** Credentials restored from localStorage; null when nothing is stored yet. */
+  credentials: OBSCredentials | null;
+  /**
+   * Connect with the given credentials and store them for the next page load.
+   * Called without arguments it retries the current target.
+   */
+  connect: (credentials?: OBSCredentials) => Promise<void>;
   /** Disconnect and stop any automatic reconnection. */
   disconnect: () => Promise<void>;
   /** Typed wrapper around obs.call(). */
@@ -57,25 +69,46 @@ export interface UseOBSWebSocketResult {
   callBatch: OBSWebSocket["callBatch"];
 }
 
-const DEFAULT_URL = "ws://127.0.0.1:4455";
+export const DEFAULT_OBS_URL = "ws://127.0.0.1:4455";
+
+const DEFAULT_STORAGE_KEY = "obs-credentials";
+
+function normalizeCredentials({
+  url,
+  password,
+}: OBSCredentials): OBSCredentials {
+  return { url: url.trim(), password };
+}
 
 export function useOBSWebSocket(
   options: UseOBSWebSocketOptions = {},
 ): UseOBSWebSocketResult {
   const {
-    url = DEFAULT_URL,
-    password,
     autoConnect = true,
     reconnect = true,
     reconnectDelay = 2000,
     maxReconnectDelay = 30000,
     eventSubscriptions,
+    storageKey = DEFAULT_STORAGE_KEY,
   } = options;
 
   // One client per component instance (lazy initializer: no ref access in render).
   const [obs] = useState(() => new OBSWebSocket());
 
-  const [status, setStatus] = useState<OBSConnectionStatus>("disconnected");
+  // Credentials live in localStorage so a reload reconnects on its own.
+  const [credentials, setCredentials] = useLocalStorage<OBSCredentials | null>({
+    key: storageKey,
+    defaultValue: null,
+    getInitialValueInEffect: false,
+  });
+
+  // Target of the current (or last) attempt; the retry timer and the
+  // auto-connect effect below reuse it. Seeded with what a reload restored.
+  const lastTargetRef = useRef<OBSCredentials | null>(credentials);
+
+  const [status, setStatus] = useState<OBSConnectionStatus>(() =>
+    autoConnect && credentials !== null ? "connecting" : "disconnected",
+  );
   const [error, setError] = useState<Error | null>(null);
 
   // Mutable bookkeeping that must not trigger re-renders.
@@ -84,10 +117,6 @@ export function useOBSWebSocket(
   const attemptRef = useRef(0); // invalidates stale attempts
   const retriesRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTargetRef = useRef<{ url: string; password?: string }>({
-    url,
-    password,
-  });
 
   // Latest retry settings / connect fn, synced in effects (never during render).
   const retryCfgRef = useRef({ reconnect, reconnectDelay, maxReconnectDelay });
@@ -118,18 +147,20 @@ export function useOBSWebSocket(
     setStatus("reconnecting");
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      void connectRef.current?.(lastTargetRef.current);
+      // No argument: retries reuse the last target without re-persisting it.
+      void connectRef.current?.();
     }, delay);
   }, []);
 
   const connect = useCallback(
-    async (override?: { url?: string; password?: string }) => {
-      const target = {
-        url: override?.url ?? url,
-        password:
-          override && "password" in override ? override.password : password,
-      };
+    async (next?: OBSCredentials) => {
+      const candidate = next ?? lastTargetRef.current;
+      if (candidate === null) return;
+
+      const target = normalizeCredentials(candidate);
       lastTargetRef.current = target;
+      // Only an explicit target is new: remember it for the next page load.
+      if (next) setCredentials(target);
 
       clearTimer();
       wantConnectedRef.current = true;
@@ -144,7 +175,9 @@ export function useOBSWebSocket(
         await obs.disconnect().catch(() => {});
         if (attempt !== attemptRef.current) return;
 
-        await obs.connect(target.url, target.password, { eventSubscriptions });
+        await obs.connect(target.url, target.password || undefined, {
+          eventSubscriptions,
+        });
         if (attempt !== attemptRef.current) {
           // Superseded (unmount / disconnect / newer connect) while handshaking.
           if (!wantConnectedRef.current) await obs.disconnect().catch(() => {});
@@ -161,7 +194,7 @@ export function useOBSWebSocket(
         scheduleReconnect();
       }
     },
-    [obs, url, password, eventSubscriptions, clearTimer, scheduleReconnect],
+    [obs, eventSubscriptions, setCredentials, clearTimer, scheduleReconnect],
   );
 
   const disconnect = useCallback(async () => {
@@ -171,6 +204,7 @@ export function useOBSWebSocket(
     retriesRef.current = 0;
     clearTimer();
     setStatus("disconnected");
+    setError(null);
     await obs.disconnect().catch(() => {});
   }, [obs, clearTimer]);
 
@@ -203,9 +237,9 @@ export function useOBSWebSocket(
     };
   }, [disconnect]);
 
-  // Auto-connect + cleanup.
+  // Connect once with whatever a reload restored from localStorage.
   useEffect(() => {
-    if (!autoConnect) return;
+    if (!autoConnect || lastTargetRef.current === null) return;
     void connect();
     return () => {
       void disconnect();
@@ -230,6 +264,7 @@ export function useOBSWebSocket(
     status,
     isConnected: status === "connected",
     error,
+    credentials,
     connect,
     disconnect,
     call,
