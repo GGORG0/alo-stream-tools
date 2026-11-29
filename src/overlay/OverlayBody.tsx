@@ -6,7 +6,11 @@ export default function OverlayBody({ state }: { state: OverlayState }) {
   return (
     <>
       <Emblem show={state.emblem} />
-      <Ticker clockOnly={state.clockOnly} timer={state.timer} />
+      <Ticker
+        clockOnly={state.clockOnly}
+        mode={state.mode}
+        timer={state.timer}
+      />
     </>
   );
 }

@@ -23,13 +23,6 @@ export default function OverlayControls() {
             void update({ emblem: event.currentTarget.checked })
           }
         />
-        <Switch
-          label="Timer mode"
-          checked={state.timer}
-          onChange={(event) =>
-            void update({ timer: event.currentTarget.checked })
-          }
-        />
       </Stack>
     </Card>
   );

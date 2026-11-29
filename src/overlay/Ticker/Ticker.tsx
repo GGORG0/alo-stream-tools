@@ -2,17 +2,18 @@ import clsx from "clsx";
 import Dots from "../Dots/Dots";
 import css from "./Ticker.module.css";
 import Clock from "../Clock/Clock";
+import type { ClockMode, TimerState } from "../../lib/obs/timer";
 
-export default function Ticker({
-  clockOnly,
-  timer,
-}: {
+interface TickerProps {
   clockOnly?: boolean;
-  timer?: boolean;
-}) {
+  mode: ClockMode;
+  timer: TimerState;
+}
+
+export default function Ticker({ clockOnly, mode, timer }: TickerProps) {
   return (
     <div className={clsx(css.ticker, clockOnly && css.clockOnly)}>
-      <Clock timer={timer} />
+      <Clock mode={mode} timer={timer} />
       {!clockOnly && (
         <div className={css.viewport}>
           <div className={css.content}>

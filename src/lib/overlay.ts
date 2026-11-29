@@ -1,4 +1,10 @@
 import type { OBSRequestTypes, OBSResponseTypes } from "./obs/useOBSWebSocket";
+import {
+  DEFAULT_TIMER,
+  parseTimerState,
+  type ClockMode,
+  type TimerState,
+} from "./obs/timer";
 
 /**
  * How the controller and the overlay talk to each other.
@@ -32,14 +38,17 @@ export type OverlayState = {
   clockOnly: boolean;
   /** The emblem is visible. */
   emblem: boolean;
-  /** The clock shows the timer ring. */
-  timer: boolean;
+  /** Whether the overlay clock tells the time or counts down. */
+  mode: ClockMode;
+  /** The shared countdown, running on wall-clock time. */
+  timer: TimerState;
 };
 
 export const DEFAULT_OVERLAY_STATE: OverlayState = {
   clockOnly: false,
   emblem: true,
-  timer: false,
+  mode: "clock",
+  timer: DEFAULT_TIMER,
 };
 
 export type OverlayDescriptor = {
@@ -148,7 +157,8 @@ export function parseOverlayState(value: unknown): OverlayState | null {
   return {
     clockOnly: pickBoolean(data.clockOnly, DEFAULT_OVERLAY_STATE.clockOnly),
     emblem: pickBoolean(data.emblem, DEFAULT_OVERLAY_STATE.emblem),
-    timer: pickBoolean(data.timer, DEFAULT_OVERLAY_STATE.timer),
+    mode: data.mode === "timer" ? "timer" : "clock",
+    timer: parseTimerState(data.timer),
   };
 }
 

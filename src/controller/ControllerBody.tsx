@@ -1,4 +1,5 @@
 import { Loader, Stack } from "@mantine/core";
+import ClockSection from "./ClockSection";
 import ConnectCard from "./ConnectCard";
 import ConnectedOverlays from "./ConnectedOverlays";
 import OverlayControls from "./OverlayControls";
@@ -17,6 +18,7 @@ export default function ControllerBody() {
 
   return (
     <Stack gap="md">
+      <ClockSection />
       <OverlayControls />
       <ConnectedOverlays />
     </Stack>
