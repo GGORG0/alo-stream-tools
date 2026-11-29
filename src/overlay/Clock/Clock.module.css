@@ -4,8 +4,11 @@
   display: flex;
   align-items: center;
   padding: 0 20px;
-  height: 100%;
   width: max-content;
+  align-self: stretch;
+  box-sizing: border-box;
+  margin-top: calc(var(--ticker-border, 7px) * -1);
+  border-top: var(--ticker-border, 7px) solid var(--accent);
 }
 
 .clock-digits {

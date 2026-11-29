@@ -1,6 +1,11 @@
 import { nextRotationIndex, type TickerEntry } from "../../lib/obs/ticker";
 import logo from "../../assets/logo.svg";
-import css from "./Ticker.module.css";
+import "./TickerItems.css";
+
+const ITEM = "ticker-item";
+const ITEM_MARK = "ticker-item-mark";
+const ITEM_TAG = "ticker-item-tag";
+const ITEM_RUN = "ticker-item-run";
 
 /** Pixels per second the headlines travel. */
 const SPEED = 110;
@@ -114,7 +119,7 @@ export class TickerEngine {
       if (wasPending) this.next();
     });
 
-    node.classList.add(css.itemRun);
+    node.classList.add(ITEM_RUN);
 
     // Stale keyframes (a style hot update that did not rebuild this engine)
     // would leave the headline parked off screen and the bar empty forever.
@@ -167,10 +172,10 @@ export class TickerEngine {
 
   private createItem(entry: TickerEntry): HTMLElement {
     const node = document.createElement("div");
-    node.className = css.item;
+    node.className = ITEM;
 
     const mark = document.createElement("img");
-    mark.className = css.itemMark;
+    mark.className = ITEM_MARK;
     mark.src = logo;
     mark.alt = "";
     mark.draggable = false;
@@ -178,7 +183,7 @@ export class TickerEngine {
 
     if (entry.tag) {
       const tag = document.createElement("span");
-      tag.className = css.itemTag;
+      tag.className = ITEM_TAG;
       tag.textContent = entry.tag;
       node.append(tag);
     }

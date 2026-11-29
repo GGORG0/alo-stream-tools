@@ -15,13 +15,11 @@ interface TickerProps {
   mode: ClockMode;
   timer: TimerState;
   rotation: readonly TickerEntry[];
-  /** Reports the headline that just started, so controllers can follow along. */
   onPlaying: (entryId: string) => void;
 }
 
-interface StyleUpdatePayload {
-  updates?: { type?: string }[];
-}
+/** Matches the strip transition in Ticker.module.css. */
+const ENTER_MS = 440;
 
 export default function Ticker({
   clockOnly,
@@ -41,27 +39,18 @@ export default function Ticker({
     rotationRef.current = rotation;
   });
 
-  // Style hot updates change the CSS-module class names and keyframes the
-  // engine baked into its nodes. Bump a counter so it gets rebuilt.
-  const [styleRevision, setStyleRevision] = useState(0);
+  // Headlines only run once the strip has slid in, and keep running while it
+  // slides away on the way out — the delay covers both directions.
+  const [active, setActive] = useState(false);
   useEffect(() => {
-    const hot = import.meta.hot;
-    if (hot === undefined) return;
-
-    const onUpdate = (payload: StyleUpdatePayload) => {
-      if (payload.updates?.some((update) => update.type === "css-update")) {
-        setStyleRevision((revision) => revision + 1);
-      }
-    };
-
-    hot.on("vite:afterUpdate", onUpdate);
-    return () => hot.off("vite:afterUpdate", onUpdate);
-  }, []);
+    const timer = setTimeout(() => setActive(!clockOnly), ENTER_MS);
+    return () => clearTimeout(timer);
+  }, [clockOnly]);
 
   // The engine owns the headline DOM; React only mounts the viewport it paints
-  // into. Re-created whenever the viewport exists or doesn't (clock-only) and
-  // whenever the styles it depends on change.
+  // into. Re-created when the strip is shown (clock-only toggles).
   useEffect(() => {
+    if (!active) return;
     const viewport = viewportRef.current;
     if (viewport === null) return;
 
@@ -73,12 +62,12 @@ export default function Ticker({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [clockOnly, onPlaying, styleRevision]);
+  }, [active, onPlaying]);
 
   // Rotation edits never restart the headline that is on screen.
   useEffect(() => {
     engineRef.current?.setRotation(rotation);
-  }, [rotation, clockOnly]);
+  }, [rotation]);
 
   // "Restart ticker" from any controller.
   useOBSEvent(obs, "CustomEvent", (payload) => {
@@ -90,14 +79,14 @@ export default function Ticker({
   return (
     <div className={clsx(css.ticker, clockOnly && css.clockOnly)}>
       <Clock mode={mode} timer={timer} />
-      {!clockOnly && (
+      <div className={css.strip}>
         <div className={css.viewport} ref={viewportRef}>
           <div className={css.leftGradient} />
           <div className={css.dotsContainer}>
             <Dots />
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
