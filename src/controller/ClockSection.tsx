@@ -144,7 +144,11 @@ export default function ClockSection() {
               {status !== "idle" && (
                 <Button
                   variant="subtle"
-                  onClick={() => void update({ timer: resetTimer(timer) })}
+                  onClick={() =>
+                    void update((current) => ({
+                      timer: resetTimer(current.timer),
+                    }))
+                  }
                 >
                   Reset
                 </Button>

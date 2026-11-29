@@ -5,6 +5,11 @@ import {
   type ClockMode,
   type TimerState,
 } from "./obs/timer";
+import {
+  DEFAULT_ROTATION,
+  parseRotation,
+  type TickerEntry,
+} from "./obs/ticker";
 
 /**
  * How the controller and the overlay talk to each other.
@@ -42,6 +47,8 @@ export type OverlayState = {
   mode: ClockMode;
   /** The shared countdown, running on wall-clock time. */
   timer: TimerState;
+  /** Headlines the ticker scrolls through, in order. */
+  rotation: TickerEntry[];
 };
 
 export const DEFAULT_OVERLAY_STATE: OverlayState = {
@@ -49,6 +56,7 @@ export const DEFAULT_OVERLAY_STATE: OverlayState = {
   emblem: true,
   mode: "clock",
   timer: DEFAULT_TIMER,
+  rotation: DEFAULT_ROTATION,
 };
 
 export type OverlayDescriptor = {
@@ -61,7 +69,11 @@ export type OverlayDescriptor = {
 export type OverlayEvent =
   | { type: "state-changed"; state: OverlayState }
   | { type: "overlay-hello"; overlay: OverlayDescriptor }
-  | { type: "request-presence" };
+  | { type: "request-presence" }
+  /** Which headline an overlay is scrolling right now (ephemeral). */
+  | { type: "ticker-playing"; overlayId: string; entryId: string }
+  /** Start the rotation over from the first headline. */
+  | { type: "restart-ticker" };
 
 type OBSCall = <K extends keyof OBSRequestTypes>(
   requestType: K,
@@ -159,6 +171,7 @@ export function parseOverlayState(value: unknown): OverlayState | null {
     emblem: pickBoolean(data.emblem, DEFAULT_OVERLAY_STATE.emblem),
     mode: data.mode === "timer" ? "timer" : "clock",
     timer: parseTimerState(data.timer),
+    rotation: parseRotation(data.rotation),
   };
 }
 
@@ -185,6 +198,15 @@ export function parseOverlayEvent(payload: unknown): OverlayEvent | null {
     }
     case "request-presence":
       return { type: "request-presence" };
+    case "restart-ticker":
+      return { type: "restart-ticker" };
+    case "ticker-playing": {
+      const { overlayId, entryId } = event;
+      if (typeof overlayId !== "string" || typeof entryId !== "string") {
+        return null;
+      }
+      return { type: "ticker-playing", overlayId, entryId };
+    }
     default:
       return null;
   }

@@ -10,9 +10,14 @@ import {
   type OverlayState,
 } from "./overlay";
 
+/** Either the fields to change, or a function of the current (fresh) state. */
+export type OverlayStatePatch =
+  | Partial<OverlayState>
+  | ((current: OverlayState) => Partial<OverlayState>);
+
 export interface UseOverlayStateResult {
   state: OverlayState;
-  update: (patch: Partial<OverlayState>) => Promise<void>;
+  update: (patch: OverlayStatePatch) => Promise<void>;
 }
 
 export function useOverlayState(): UseOverlayStateResult {
@@ -48,11 +53,15 @@ export function useOverlayState(): UseOverlayStateResult {
   });
 
   const update = useCallback(
-    async (patch: Partial<OverlayState>) => {
-      // Read-modify-write: two controllers flipping different switches at the
-      // same time must not clobber each other.
+    async (patch: OverlayStatePatch) => {
+      // Read-modify-write: two controllers editing at the same time must not
+      // clobber each other. A function patch sees the freshly read state.
       const stored = await readOverlayState(call);
-      const next = { ...(stored ?? state), ...patch };
+      const base = stored ?? state;
+      const next = {
+        ...base,
+        ...(typeof patch === "function" ? patch(base) : patch),
+      };
       setState(next);
 
       try {
