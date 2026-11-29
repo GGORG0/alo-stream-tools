@@ -7,4 +7,11 @@
 
   background: var(--accent);
   border-radius: 10px;
+
+  opacity: 0;
+  transition: opacity 200ms ease-in;
+}
+
+.logo.show {
+  opacity: 1;
 }

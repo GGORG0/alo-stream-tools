@@ -1,8 +1,14 @@
 import css from "./Emblem.module.css";
 import logo from "../../assets/logo-white.svg";
+import clsx from "clsx";
 
 export default function Emblem({ show = true }: { show?: boolean }) {
-  if (!show) return null;
-
-  return <img src={logo} className={css.logo} width={115} height={115} />;
+  return (
+    <img
+      src={logo}
+      className={clsx(css.logo, show && css.show)}
+      width={115}
+      height={115}
+    />
+  );
 }
