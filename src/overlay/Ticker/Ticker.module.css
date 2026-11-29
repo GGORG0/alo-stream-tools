@@ -1,0 +1,81 @@
+.ticker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  height: 82px;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background: #f9f9f9;
+  border-top: 7px solid var(--accent);
+
+  font-size: 67px;
+  font-variation-settings: "wdth" 85;
+}
+
+.ticker:global(.clockOnly) {
+  background: transparent;
+  border-top: none;
+}
+
+.clock {
+  background: var(--accent);
+  color: #fff;
+
+  display: flex;
+  align-items: center;
+
+  font-weight: 700;
+  text-shadow: 0 4px 4px rgba(0, 0, 0, 0.5);
+  text-align: center;
+
+  padding: 0 20px;
+  height: 100%;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  height: 100%;
+}
+
+.ticker:global(.clockOnly) .viewport {
+  display: none;
+}
+
+.content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.left-gradient {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+
+  height: 100%;
+  width: 150px;
+
+  background: linear-gradient(to left, transparent 5%, #fff 85%);
+}
+
+.dots-container {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+
+  display: flex;
+  justify-content: center;
+}

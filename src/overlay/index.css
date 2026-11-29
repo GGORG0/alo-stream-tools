@@ -1,0 +1,63 @@
+:root {
+  --sans: "Saira variable", system-ui, "Segoe UI", Roboto, sans-serif;
+  --accent: #294e8d;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: #08060d;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+}
+
+:root {
+  --w: min(100vw, calc(100vh * 16 / 9));
+  --h: calc(var(--w) * 9 / 16);
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --w: min(100vw, calc(100dvh * 16 / 9));
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: #eee;
+}
+
+#root {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg, yellow 0 10px, black 10px 20px);
+  bottom: 0;
+  right: 0;
+}
+
+body::before {
+  top: 0;
+  left: var(--w);
+}
+
+body::after {
+  top: var(--h);
+  left: 0;
+}

@@ -1,0 +1,22 @@
+.dots {
+  --pitch-x: 22px;
+  --pitch-y: 20px;
+  --cols: 12;
+  --rows: 4;
+
+  width: calc(var(--pitch-x) * var(--cols));
+  height: calc(var(--pitch-y) * var(--rows));
+
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    #dde4f0 8px,
+    #f9f9f9 8.5px
+  );
+  background-size: var(--pitch-x) var(--pitch-y);
+  background-position: 0 0;
+  background-repeat: repeat;
+
+  --mask: linear-gradient(130deg, transparent 35%, #000 65%);
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
