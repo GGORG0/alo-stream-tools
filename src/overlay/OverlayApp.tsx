@@ -1,11 +1,10 @@
-import Emblem from "./Emblem/Emblem";
-import Ticker from "./Ticker/Ticker";
+import OBSProvider from "../lib/obs/OBSProvider";
+import Overlay from "./Overlay";
 
 export default function OverlayApp() {
   return (
-    <>
-      <Emblem />
-      <Ticker />
-    </>
+    <OBSProvider maxReconnectDelay={5_000}>
+      <Overlay />
+    </OBSProvider>
   );
 }

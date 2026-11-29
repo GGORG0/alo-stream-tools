@@ -1,9 +1,15 @@
 import { useMemo, type PropsWithChildren } from "react";
-import { useOBSWebSocket } from "./useOBSWebSocket";
+import {
+  useOBSWebSocket,
+  type UseOBSWebSocketOptions,
+} from "./useOBSWebSocket";
 import { OBSContext } from "./context";
+import { useDevLoginApi } from "./devLogin";
 
-/** Owns the OBS connection (and its stored credentials) for the whole app. */
-export default function OBSProvider({ children }: PropsWithChildren) {
+export default function OBSProvider({
+  children,
+  ...options
+}: PropsWithChildren<UseOBSWebSocketOptions>) {
   const {
     obs,
     status,
@@ -12,9 +18,12 @@ export default function OBSProvider({ children }: PropsWithChildren) {
     credentials,
     connect,
     disconnect,
+    forgetCredentials,
     call,
     callBatch,
-  } = useOBSWebSocket();
+  } = useOBSWebSocket(options);
+
+  useDevLoginApi({ connect, forgetCredentials });
 
   const value = useMemo(
     () => ({
@@ -25,6 +34,7 @@ export default function OBSProvider({ children }: PropsWithChildren) {
       credentials,
       connect,
       disconnect,
+      forgetCredentials,
       call,
       callBatch,
     }),
@@ -36,6 +46,7 @@ export default function OBSProvider({ children }: PropsWithChildren) {
       credentials,
       connect,
       disconnect,
+      forgetCredentials,
       call,
       callBatch,
     ],

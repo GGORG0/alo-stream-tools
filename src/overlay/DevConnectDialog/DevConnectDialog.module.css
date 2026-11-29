@@ -1,0 +1,15 @@
+.devdialog {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10;
+  margin: 0;
+  padding: 8px;
+  background: #fff;
+  color: #000;
+  font: 12px monospace;
+}
+
+.devdialog input {
+  width: 200px;
+}

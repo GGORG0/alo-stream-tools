@@ -60,6 +60,8 @@ export interface UseOBSWebSocketResult {
   connect: (credentials?: OBSCredentials) => Promise<void>;
   /** Disconnect and stop any automatic reconnection. */
   disconnect: () => Promise<void>;
+  /** Disconnect and forget the credentials stored for the next load. */
+  forgetCredentials: () => Promise<void>;
   /** Typed wrapper around obs.call(). */
   call: <K extends keyof OBSRequestTypes>(
     requestType: K,
@@ -72,6 +74,16 @@ export interface UseOBSWebSocketResult {
 export const DEFAULT_OBS_URL = "ws://127.0.0.1:4455";
 
 const DEFAULT_STORAGE_KEY = "obs-credentials";
+
+/** Connection lifecycle only — credentials are never logged. */
+const LOG_PREFIX = "[obs]";
+
+/** Last-resort retry interval when the normal retry chain stalls. */
+const WATCHDOG_INTERVAL_MS = 15_000;
+
+function log(...args: unknown[]) {
+  console.log(LOG_PREFIX, ...args);
+}
 
 function normalizeCredentials({
   url,
@@ -96,11 +108,12 @@ export function useOBSWebSocket(
   const [obs] = useState(() => new OBSWebSocket());
 
   // Credentials live in localStorage so a reload reconnects on its own.
-  const [credentials, setCredentials] = useLocalStorage<OBSCredentials | null>({
-    key: storageKey,
-    defaultValue: null,
-    getInitialValueInEffect: false,
-  });
+  const [credentials, setCredentials, removeCredentials] =
+    useLocalStorage<OBSCredentials | null>({
+      key: storageKey,
+      defaultValue: null,
+      getInitialValueInEffect: false,
+    });
 
   // Target of the current (or last) attempt; the retry timer and the
   // auto-connect effect below reuse it. Seeded with what a reload restored.
@@ -131,20 +144,22 @@ export function useOBSWebSocket(
 
   const scheduleReconnect = useCallback(() => {
     const cfg = retryCfgRef.current;
-    if (
-      !wantConnectedRef.current ||
-      !cfg.reconnect ||
-      timerRef.current !== null
-    ) {
+    if (!wantConnectedRef.current || !cfg.reconnect) {
+      log("not reconnecting");
       setStatus("disconnected");
       return;
     }
+    // An attempt is already queued; leaving the status alone keeps the UI from
+    // reporting "disconnected" while a retry is on its way.
+    if (timerRef.current !== null) return;
+
     const delay = Math.min(
       cfg.reconnectDelay * 2 ** retriesRef.current,
       cfg.maxReconnectDelay,
     );
     retriesRef.current += 1;
     setStatus("reconnecting");
+    log(`retry ${retriesRef.current} in ${delay} ms`);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       // No argument: retries reuse the last target without re-persisting it.
@@ -160,7 +175,10 @@ export function useOBSWebSocket(
       const target = normalizeCredentials(candidate);
       lastTargetRef.current = target;
       // Only an explicit target is new: remember it for the next page load.
-      if (next) setCredentials(target);
+      if (next) {
+        setCredentials(target);
+        log(`credentials for ${target.url} saved`);
+      }
 
       clearTimer();
       wantConnectedRef.current = true;
@@ -169,6 +187,7 @@ export function useOBSWebSocket(
 
       setStatus(retriesRef.current > 0 ? "reconnecting" : "connecting");
       setError(null);
+      log(`connecting to ${target.url}`);
 
       try {
         // Drop any existing socket first (no-op if there isn't one).
@@ -187,10 +206,13 @@ export function useOBSWebSocket(
         retriesRef.current = 0;
         connectingRef.current = false;
         setStatus("connected");
+        log(`connected to ${target.url}`);
       } catch (e) {
         if (attempt !== attemptRef.current) return;
         connectingRef.current = false;
-        setError(e instanceof Error ? e : new Error(String(e)));
+        const failure = e instanceof Error ? e : new Error(String(e));
+        log("connection attempt failed:", failure.message);
+        setError(failure);
         scheduleReconnect();
       }
     },
@@ -198,6 +220,7 @@ export function useOBSWebSocket(
   );
 
   const disconnect = useCallback(async () => {
+    log("disconnecting");
     wantConnectedRef.current = false;
     connectingRef.current = false;
     attemptRef.current++;
@@ -207,6 +230,14 @@ export function useOBSWebSocket(
     setError(null);
     await obs.disconnect().catch(() => {});
   }, [obs, clearTimer]);
+
+  /** Forget the stored credentials and drop the connection. */
+  const forgetCredentials = useCallback(async () => {
+    removeCredentials();
+    lastTargetRef.current = null;
+    log("stored credentials cleared");
+    await disconnect();
+  }, [removeCredentials, disconnect]);
 
   // Sync latest values into refs (declared before the connect effects below).
   useEffect(() => {
@@ -222,6 +253,7 @@ export function useOBSWebSocket(
     const onClosed = (err?: Error) => {
       // Failed/superseded attempts are handled by connect() itself.
       if (connectingRef.current || !wantConnectedRef.current) return;
+      log("connection closed", err?.message ?? "(no reason reported)");
       if (err) setError(err);
       scheduleReconnect();
     };
@@ -239,12 +271,30 @@ export function useOBSWebSocket(
 
   // Connect once with whatever a reload restored from localStorage.
   useEffect(() => {
-    if (!autoConnect || lastTargetRef.current === null) return;
+    if (!autoConnect) return;
+    if (lastTargetRef.current === null) {
+      log("no stored credentials");
+      return;
+    }
+    log("using stored credentials");
     void connect();
     return () => {
       void disconnect();
     };
   }, [autoConnect, connect, disconnect]);
+
+  // Safety net for the overlay in particular: retries are unlimited, so if a
+  // connection is wanted but nothing is in flight, nothing is queued and the
+  // socket is not identified, start another attempt instead of staying dark.
+  useEffect(() => {
+    const watchdog = setInterval(() => {
+      if (!wantConnectedRef.current || obs.identified) return;
+      if (connectingRef.current || timerRef.current !== null) return;
+      log("no live connection, retrying");
+      void connectRef.current?.();
+    }, WATCHDOG_INTERVAL_MS);
+    return () => clearInterval(watchdog);
+  }, [obs]);
 
   const call = useCallback(
     <K extends keyof OBSRequestTypes>(
@@ -267,6 +317,7 @@ export function useOBSWebSocket(
     credentials,
     connect,
     disconnect,
+    forgetCredentials,
     call,
     callBatch,
   };
@@ -284,6 +335,10 @@ type LooseEmitter = {
 /**
  * Subscribe to an obs-websocket event for the lifetime of the component.
  * The handler may change every render without resubscribing.
+ *
+ * Note: for `CustomEvent`, obs-websocket-js passes the broadcast payload itself
+ * as the argument (its `{ eventData }` type does not match what it emits), so
+ * use `parseOverlayCommand` from `overlay.ts` to narrow it.
  *
  *   useOBSEvent(obs, 'CurrentProgramSceneChanged', (e) => setScene(e.sceneName));
  */
