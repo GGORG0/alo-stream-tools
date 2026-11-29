@@ -1,3 +1,9 @@
+/* The element Ticker owns and the engine paints into. */
+.ticker-host {
+  position: absolute;
+  inset: 0;
+}
+
 .ticker-item {
   position: absolute;
   top: 0;

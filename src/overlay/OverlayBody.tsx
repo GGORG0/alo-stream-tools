@@ -1,6 +1,6 @@
 import type { OverlayState } from "../lib/overlay";
 import Emblem from "./Emblem/Emblem";
-import Ticker from "./Ticker/Ticker";
+import Strip from "./Strip/Strip";
 import { useTickerPlayback } from "./lib/useTickerPlayback";
 
 export default function OverlayBody({ state }: { state: OverlayState }) {
@@ -9,7 +9,7 @@ export default function OverlayBody({ state }: { state: OverlayState }) {
   return (
     <>
       <Emblem show={state.emblem} />
-      <Ticker
+      <Strip
         clockOnly={state.clockOnly}
         mode={state.mode}
         timer={state.timer}

@@ -1,4 +1,4 @@
-.ticker {
+.strip {
   --ticker-border: 7px;
 
   position: absolute;
@@ -13,7 +13,8 @@
   font-variation-settings: "wdth" 85;
 }
 
-.strip {
+/* Clips the bar while it slides in and out from behind the clock. */
+.clip {
   position: relative;
   flex: 1;
   align-self: stretch;
@@ -38,7 +39,7 @@
   }
 }
 
-.ticker.clock-only .viewport {
+.strip.clock-only .viewport {
   transform: translateX(-100%);
 }
 
