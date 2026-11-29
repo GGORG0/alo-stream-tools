@@ -1,18 +1,18 @@
 import DevConnectDialog from "./DevConnectDialog/DevConnectDialog";
-import Emblem from "./Emblem/Emblem";
-import Ticker from "./Ticker/Ticker";
-import { isRunningInOBS } from "./obsStudio";
-import { useOverlayPassword } from "./useOverlayPassword";
-import { useTickerCommand } from "./useTickerCommand";
+import { useOverlayPassword } from "./events/useOverlayPassword";
+import { isRunningInOBS } from "./lib/obsStudio";
+import { useOverlayPresence } from "./lib/useOverlayPresence";
+import { useOverlayState } from "../lib/useOverlayState";
+import OverlayBody from "./OverlayBody";
 
 export default function Overlay() {
-  const clockOnly = useTickerCommand();
+  const { state } = useOverlayState();
   useOverlayPassword();
+  useOverlayPresence();
 
   return (
     <>
-      <Emblem />
-      <Ticker clockOnly={clockOnly} />
+      <OverlayBody state={state} />
       {!isRunningInOBS() && <DevConnectDialog />}
     </>
   );

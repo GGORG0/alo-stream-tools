@@ -15,15 +15,13 @@ const STATUS_COLOR: Record<OBSConnectionStatus, string> = {
   connected: "green",
 };
 
-interface ConnectionBadgeProps {
-  status: OBSConnectionStatus;
-  error: Error | null;
-}
-
 export default function ConnectionBadge({
   status,
   error,
-}: ConnectionBadgeProps) {
+}: {
+  status: OBSConnectionStatus;
+  error: Error | null;
+}) {
   const failed = status === "disconnected" && error !== null;
 
   return (

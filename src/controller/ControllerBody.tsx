@@ -1,7 +1,8 @@
+import { Loader, Stack } from "@mantine/core";
 import ConnectCard from "./ConnectCard";
-import TickerToggle from "./TickerToggle";
+import ConnectedOverlays from "./ConnectedOverlays";
+import OverlayControls from "./OverlayControls";
 import { useOBS } from "../lib/obs/context";
-import { Loader } from "@mantine/core";
 
 export default function ControllerBody() {
   const { isConnected, status, error } = useOBS();
@@ -14,5 +15,10 @@ export default function ControllerBody() {
     return <Loader />;
   }
 
-  return <TickerToggle />;
+  return (
+    <Stack gap="md">
+      <OverlayControls />
+      <ConnectedOverlays />
+    </Stack>
+  );
 }

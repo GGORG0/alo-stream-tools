@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useOBS } from "../lib/obs/context";
-import { emitOverlayPassword } from "../lib/obs/overlay";
+import { emitOverlayPassword } from "../lib/overlay";
 
 const REPUSH_INTERVAL_MS = 10_000;
 
