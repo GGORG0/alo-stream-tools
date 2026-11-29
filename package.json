@@ -13,7 +13,11 @@
   },
   "dependencies": {
     "@fontsource-variable/saira": "^5.3.0",
+    "@mantine/core": "^9.8.2",
+    "@mantine/form": "^9.8.3",
+    "@mantine/hooks": "^9.8.2",
     "clsx": "^2.1.1",
+    "obs-websocket-js": "^5.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -29,6 +33,9 @@
     "oxc-transform-react": "^0.158.0",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.94.0",
+    "postcss": "^8.5.34",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }
