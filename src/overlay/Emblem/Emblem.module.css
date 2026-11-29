@@ -1,0 +1,10 @@
+.logo {
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  margin: 70px;
+
+  background: var(--accent);
+  border-radius: 10px;
+}

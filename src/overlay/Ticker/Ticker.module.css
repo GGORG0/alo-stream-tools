@@ -15,7 +15,7 @@
   font-variation-settings: "wdth" 85;
 }
 
-.ticker:global(.clockOnly) {
+.ticker.clock-only {
   background: transparent;
   border-top: none;
 }
@@ -42,10 +42,6 @@
   align-items: center;
   flex-direction: row;
   height: 100%;
-}
-
-.ticker:global(.clockOnly) .viewport {
-  display: none;
 }
 
 .content {
