@@ -1,21 +1,18 @@
 :root {
-  --sans: "Saira variable", system-ui, "Segoe UI", Roboto, sans-serif;
+  --sans: "Saira variable", system-ui, "Segoe UI", roboto, sans-serif;
   --accent: #294e8d;
+  --w: min(100vw, calc(100vh * 16 / 9));
+  --h: calc(var(--w) * 9 / 16);
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;
   color: #08060d;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   box-sizing: border-box;
-}
-
-:root {
-  --w: min(100vw, calc(100vh * 16 / 9));
-  --h: calc(var(--w) * 9 / 16);
 }
 
 @supports (height: 100dvh) {

@@ -6,7 +6,6 @@
 
   width: calc(var(--pitch-x) * var(--cols));
   height: calc(var(--pitch-y) * var(--rows));
-
   background-image: radial-gradient(
     circle at 50% 50%,
     #dde4f0 8px,
@@ -17,6 +16,6 @@
   background-repeat: repeat;
 
   --mask: linear-gradient(130deg, transparent 35%, #000 65%);
-  -webkit-mask-image: var(--mask);
+
   mask-image: var(--mask);
 }

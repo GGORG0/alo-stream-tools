@@ -2,12 +2,9 @@
   position: absolute;
   top: 0;
   right: 0;
-
   margin: 70px;
-
   background: var(--accent);
   border-radius: 10px;
-
   opacity: 0;
   transition: opacity 200ms ease-in;
 }
