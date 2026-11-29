@@ -5,7 +5,7 @@ import "@fontsource-variable/saira";
 import "@fontsource-variable/saira/wght.css";
 import "@fontsource-variable/saira/wdth.css";
 import { ColorSchemeScript, MantineProvider } from "@mantine/core";
-import '@mantine/core/styles.css';
+import "@mantine/core/styles.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react";
 import OBSWebSocket, {
   EventSubscription,
   type OBSEventTypes,
   type OBSRequestTypes,
   type OBSResponseTypes,
-} from 'obs-websocket-js';
+} from "obs-websocket-js";
 
 export { EventSubscription };
 export type { OBSEventTypes, OBSRequestTypes, OBSResponseTypes };
 
 export type OBSConnectionStatus =
-  | 'disconnected'
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting';
+  | "disconnected"
+  | "connecting"
+  | "connected"
+  | "reconnecting";
 
 export interface UseOBSWebSocketOptions {
   /** obs-websocket server URL. Default: ws://127.0.0.1:4455 */
@@ -54,10 +54,10 @@ export interface UseOBSWebSocketResult {
     requestData?: OBSRequestTypes[K],
   ) => Promise<OBSResponseTypes[K]>;
   /** Pass-through to obs.callBatch(). */
-  callBatch: OBSWebSocket['callBatch'];
+  callBatch: OBSWebSocket["callBatch"];
 }
 
-const DEFAULT_URL = 'ws://127.0.0.1:4455';
+const DEFAULT_URL = "ws://127.0.0.1:4455";
 
 export function useOBSWebSocket(
   options: UseOBSWebSocketOptions = {},
@@ -75,7 +75,7 @@ export function useOBSWebSocket(
   // One client per component instance (lazy initializer: no ref access in render).
   const [obs] = useState(() => new OBSWebSocket());
 
-  const [status, setStatus] = useState<OBSConnectionStatus>('disconnected');
+  const [status, setStatus] = useState<OBSConnectionStatus>("disconnected");
   const [error, setError] = useState<Error | null>(null);
 
   // Mutable bookkeeping that must not trigger re-renders.
@@ -84,11 +84,14 @@ export function useOBSWebSocket(
   const attemptRef = useRef(0); // invalidates stale attempts
   const retriesRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTargetRef = useRef<{ url: string; password?: string }>({ url, password });
+  const lastTargetRef = useRef<{ url: string; password?: string }>({
+    url,
+    password,
+  });
 
   // Latest retry settings / connect fn, synced in effects (never during render).
   const retryCfgRef = useRef({ reconnect, reconnectDelay, maxReconnectDelay });
-  const connectRef = useRef<UseOBSWebSocketResult['connect'] | null>(null);
+  const connectRef = useRef<UseOBSWebSocketResult["connect"] | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -99,8 +102,12 @@ export function useOBSWebSocket(
 
   const scheduleReconnect = useCallback(() => {
     const cfg = retryCfgRef.current;
-    if (!wantConnectedRef.current || !cfg.reconnect || timerRef.current !== null) {
-      setStatus('disconnected');
+    if (
+      !wantConnectedRef.current ||
+      !cfg.reconnect ||
+      timerRef.current !== null
+    ) {
+      setStatus("disconnected");
       return;
     }
     const delay = Math.min(
@@ -108,7 +115,7 @@ export function useOBSWebSocket(
       cfg.maxReconnectDelay,
     );
     retriesRef.current += 1;
-    setStatus('reconnecting');
+    setStatus("reconnecting");
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       void connectRef.current?.(lastTargetRef.current);
@@ -119,7 +126,8 @@ export function useOBSWebSocket(
     async (override?: { url?: string; password?: string }) => {
       const target = {
         url: override?.url ?? url,
-        password: override && 'password' in override ? override.password : password,
+        password:
+          override && "password" in override ? override.password : password,
       };
       lastTargetRef.current = target;
 
@@ -128,7 +136,7 @@ export function useOBSWebSocket(
       connectingRef.current = true;
       const attempt = ++attemptRef.current;
 
-      setStatus(retriesRef.current > 0 ? 'reconnecting' : 'connecting');
+      setStatus(retriesRef.current > 0 ? "reconnecting" : "connecting");
       setError(null);
 
       try {
@@ -145,7 +153,7 @@ export function useOBSWebSocket(
 
         retriesRef.current = 0;
         connectingRef.current = false;
-        setStatus('connected');
+        setStatus("connected");
       } catch (e) {
         if (attempt !== attemptRef.current) return;
         connectingRef.current = false;
@@ -162,7 +170,7 @@ export function useOBSWebSocket(
     attemptRef.current++;
     retriesRef.current = 0;
     clearTimer();
-    setStatus('disconnected');
+    setStatus("disconnected");
     await obs.disconnect().catch(() => {});
   }, [obs, clearTimer]);
 
@@ -184,8 +192,8 @@ export function useOBSWebSocket(
       scheduleReconnect();
     };
     const loose = obs as unknown as LooseEmitter;
-    loose.on('ConnectionClosed', onClosed);
-    return () => loose.off('ConnectionClosed', onClosed);
+    loose.on("ConnectionClosed", onClosed);
+    return () => loose.off("ConnectionClosed", onClosed);
   }, [obs, scheduleReconnect]);
 
   // Always tear down on unmount, including after a manual connect().
@@ -212,7 +220,7 @@ export function useOBSWebSocket(
     [obs],
   );
 
-  const callBatch = useCallback<OBSWebSocket['callBatch']>(
+  const callBatch = useCallback<OBSWebSocket["callBatch"]>(
     (...args) => obs.callBatch(...args),
     [obs],
   );
@@ -220,7 +228,7 @@ export function useOBSWebSocket(
   return {
     obs,
     status,
-    isConnected: status === 'connected',
+    isConnected: status === "connected",
     error,
     connect,
     disconnect,
