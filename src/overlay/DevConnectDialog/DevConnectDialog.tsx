@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useOBS } from "../../lib/obs/context";
-import { DEFAULT_OBS_URL } from "../../lib/obs/useOBSWebSocket";
+import { useOBS } from "../../lib/obs/context.ts";
+import { DEFAULT_OBS_URL } from "../../lib/obs/useOBSWebSocket.ts";
 import css from "./DevConnectDialog.module.css";
 
 export default function DevConnectDialog() {
@@ -14,7 +14,7 @@ export default function DevConnectDialog() {
   const password = draftPassword ?? credentials?.password ?? "";
   const busy = status === "connecting" || status === "reconnecting";
 
-  if (isConnected || (status !== "disconnected" && error === null)) {
+  if (isConnected) {
     return null;
   }
 
@@ -28,13 +28,14 @@ export default function DevConnectDialog() {
   return (
     <fieldset className={css.devdialog}>
       <legend>OBS (dev only)</legend>
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: "grid", gap: 4, justifyItems: "start" }}
-      >
+      <form onSubmit={handleSubmit} className={css.form}>
         <label>
           URL{" "}
           <input
+            type="url"
+            pattern="wss?://.*"
+            required
+            disabled={busy}
             value={url}
             onChange={(event) => setDraftUrl(event.currentTarget.value)}
           />
@@ -43,11 +44,12 @@ export default function DevConnectDialog() {
           Password{" "}
           <input
             type="password"
+            disabled={busy}
             value={password}
             onChange={(event) => setDraftPassword(event.currentTarget.value)}
           />
         </label>
-        <div style={{ display: "flex", gap: 4 }}>
+        <div className={css.actions}>
           <button type="submit" disabled={busy}>
             Connect
           </button>
@@ -58,7 +60,11 @@ export default function DevConnectDialog() {
           )}
         </div>
         <div>{status}</div>
-        {error && <div style={{ color: "#b00" }}>{error.message}</div>}
+        {error && (
+          <div className={css.error} role="alert">
+            {error.message}
+          </div>
+        )}
       </form>
     </fieldset>
   );

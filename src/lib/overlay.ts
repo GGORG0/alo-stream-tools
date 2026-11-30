@@ -1,53 +1,29 @@
-import type { OBSRequestTypes, OBSResponseTypes } from "./obs/useOBSWebSocket";
+import type { OBSRequestTypes, OBSResponseTypes } from "obs-websocket-js";
+import { isRecord } from "./validation.ts";
 import {
   DEFAULT_TIMER,
   parseTimerState,
   type ClockMode,
   type TimerState,
-} from "./obs/timer";
-import {
-  DEFAULT_ROTATION,
-  parseRotation,
-  type TickerEntry,
-} from "./obs/ticker";
+} from "./timer.ts";
+import { DEFAULT_ROTATION, parseRotation, type TickerEntry } from "./ticker.ts";
 
-/**
- * How the controller and the overlay talk to each other.
- *
- * Two channels on purpose:
- * - the password travels as an `obs-browser` vendor event, because the overlay
- *   needs it before it can reach OBS at all;
- * - everything else is an obs-websocket custom event, so any number of
- *   controllers and overlays (also ones running in a dev browser) stay in sync.
- *
- * The state itself lives in OBS's persistent data, which is the source of
- * truth: everyone seeds from it on connect, and a writer notifies the others
- * after it has stored a change.
- */
-
-/** Vendor obs-browser registers with obs-websocket. */
 const OBS_BROWSER_VENDOR = "obs-browser";
 
-/** Vendor event that carries the OBS websocket password. */
+export const OVERLAY_HEARTBEAT_MS = 5_000;
+
 export const OVERLAY_PASSWORD_EVENT = "overlay-set-password";
 
-/** Marks our custom events, so broadcasts from other tools are ignored. */
 export const OVERLAY_EVENT_SOURCE = "alo-stream-tools";
 
-/** Where OBS keeps the shared overlay state. */
 const STATE_REALM = "OBS_WEBSOCKET_DATA_REALM_GLOBAL";
 const STATE_SLOT = "alo-stream-tools.overlay-state";
 
 export type OverlayState = {
-  /** The ticker shows only the clock. */
   clockOnly: boolean;
-  /** The emblem is visible. */
   emblem: boolean;
-  /** Whether the overlay clock tells the time or counts down. */
   mode: ClockMode;
-  /** The shared countdown, running on wall-clock time. */
   timer: TimerState;
-  /** Headlines the ticker scrolls through, in order. */
   rotation: TickerEntry[];
 };
 
@@ -60,9 +36,7 @@ export const DEFAULT_OVERLAY_STATE: OverlayState = {
 };
 
 export type OverlayDescriptor = {
-  /** Random id, fresh on every page load. */
   id: string;
-  /** Running inside an OBS browser source rather than a dev browser. */
   inOBS: boolean;
 };
 
@@ -70,17 +44,14 @@ export type OverlayEvent =
   | { type: "state-changed"; state: OverlayState }
   | { type: "overlay-hello"; overlay: OverlayDescriptor }
   | { type: "request-presence" }
-  /** Which headline an overlay is scrolling right now (ephemeral). */
-  | { type: "ticker-playing"; overlayId: string; entryId: string }
-  /** Start the rotation over from the first headline. */
+  | { type: "ticker-playing"; overlayId: string; entryId: string | null }
   | { type: "restart-ticker" };
 
-type OBSCall = <K extends keyof OBSRequestTypes>(
+export type OBSCall = <K extends keyof OBSRequestTypes>(
   requestType: K,
   requestData?: OBSRequestTypes[K],
 ) => Promise<OBSResponseTypes[K]>;
 
-/** Ask OBS to dispatch the password event in every browser source. */
 export function emitOverlayPassword(
   call: OBSCall,
   password: string,
@@ -95,7 +66,6 @@ export function emitOverlayPassword(
   });
 }
 
-/** Send an event to every obs-websocket client. */
 export function broadcastOverlayEvent(
   call: OBSCall,
   event: OverlayEvent,
@@ -105,27 +75,16 @@ export function broadcastOverlayEvent(
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* State store                                                                */
-/* -------------------------------------------------------------------------- */
-
-/** Read the state OBS keeps; null when nothing is stored yet. */
 export async function readOverlayState(
   call: OBSCall,
 ): Promise<OverlayState | null> {
-  try {
-    const { slotValue } = await call("GetPersistentData", {
-      realm: STATE_REALM,
-      slotName: STATE_SLOT,
-    });
-    return parseOverlayState(slotValue);
-  } catch {
-    // No value stored yet, or an OBS build without persistent data.
-    return null;
-  }
+  const { slotValue } = await call("GetPersistentData", {
+    realm: STATE_REALM,
+    slotName: STATE_SLOT,
+  });
+  return parseOverlayState(slotValue);
 }
 
-/** Store the state in OBS, where every client reads it back from. */
 export function writeOverlayState(
   call: OBSCall,
   state: OverlayState,
@@ -137,23 +96,10 @@ export function writeOverlayState(
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Payload parsing                                                            */
-/* -------------------------------------------------------------------------- */
-
-/**
- * obs-websocket-js hands a `CustomEvent` listener the broadcast payload itself
- * (`this.emit(eventType, d.eventData)`), even though its own type claims the
- * argument is `{ eventData }`. Accept either shape.
- */
+// obs-websocket-js emits CustomEvent data directly despite its wrapped type.
 function unwrapPayload(payload: unknown): unknown {
-  if (
-    typeof payload === "object" &&
-    payload !== null &&
-    !("source" in payload) &&
-    "eventData" in payload
-  ) {
-    return (payload as { eventData: unknown }).eventData;
+  if (isRecord(payload) && !("source" in payload) && "eventData" in payload) {
+    return payload.eventData;
   }
   return payload;
 }
@@ -162,10 +108,9 @@ function pickBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
-/** Tolerates missing keys, so new fields can be added without breaking old data. */
 export function parseOverlayState(value: unknown): OverlayState | null {
-  if (typeof value !== "object" || value === null) return null;
-  const data = value as Record<string, unknown>;
+  if (!isRecord(value)) return null;
+  const data = value;
   return {
     clockOnly: pickBoolean(data.clockOnly, DEFAULT_OVERLAY_STATE.clockOnly),
     emblem: pickBoolean(data.emblem, DEFAULT_OVERLAY_STATE.emblem),
@@ -175,12 +120,11 @@ export function parseOverlayState(value: unknown): OverlayState | null {
   };
 }
 
-/** Validate a `CustomEvent` payload; null when it is not one of ours. */
 export function parseOverlayEvent(payload: unknown): OverlayEvent | null {
   const unwrapped = unwrapPayload(payload);
-  if (typeof unwrapped !== "object" || unwrapped === null) return null;
+  if (!isRecord(unwrapped)) return null;
 
-  const event = unwrapped as Record<string, unknown>;
+  const event = unwrapped;
   if (event.source !== OVERLAY_EVENT_SOURCE) return null;
 
   switch (event.type) {
@@ -189,8 +133,13 @@ export function parseOverlayEvent(payload: unknown): OverlayEvent | null {
       return state === null ? null : { type: "state-changed", state };
     }
     case "overlay-hello": {
-      const overlay = event.overlay as Record<string, unknown> | undefined;
-      if (typeof overlay?.id !== "string") return null;
+      const overlay = event.overlay;
+      if (
+        !isRecord(overlay) ||
+        typeof overlay.id !== "string" ||
+        overlay.id === ""
+      )
+        return null;
       return {
         type: "overlay-hello",
         overlay: { id: overlay.id, inOBS: overlay.inOBS === true },
@@ -202,7 +151,11 @@ export function parseOverlayEvent(payload: unknown): OverlayEvent | null {
       return { type: "restart-ticker" };
     case "ticker-playing": {
       const { overlayId, entryId } = event;
-      if (typeof overlayId !== "string" || typeof entryId !== "string") {
+      if (
+        typeof overlayId !== "string" ||
+        overlayId === "" ||
+        (entryId !== null && (typeof entryId !== "string" || entryId === ""))
+      ) {
         return null;
       }
       return { type: "ticker-playing", overlayId, entryId };

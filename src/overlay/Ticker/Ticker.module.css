@@ -1,10 +1,9 @@
-/* The element Ticker owns and the engine paints into. */
-.ticker-host {
+.host {
   position: absolute;
   inset: 0;
 }
 
-.ticker-item {
+.item {
   position: absolute;
   top: 0;
   left: 100%;
@@ -15,26 +14,15 @@
   gap: 0.45em;
   padding-right: 3.5rem;
   white-space: nowrap;
-  will-change: transform;
 }
 
-.ticker-item-mark {
+.mark {
   height: 0.55em;
-  width: auto;
+  width: 0.55em;
   flex: none;
 }
 
-.ticker-item-run {
-  animation: ticker-item-slide var(--ticker-duration) linear forwards;
-}
-
-@keyframes ticker-item-slide {
-  to {
-    transform: translateX(calc(-100% - var(--ticker-viewport)));
-  }
-}
-
-.ticker-item-tag {
+.tag {
   padding: 0.45em;
   border-radius: 3px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);

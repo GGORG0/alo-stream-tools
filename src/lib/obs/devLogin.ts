@@ -1,5 +1,8 @@
 import { useEffect } from "react";
-import { DEFAULT_OBS_URL, type UseOBSWebSocketResult } from "./useOBSWebSocket";
+import {
+  DEFAULT_OBS_URL,
+  type UseOBSWebSocketResult,
+} from "./useOBSWebSocket.ts";
 
 declare global {
   interface Window {

@@ -1,60 +1,50 @@
 import { useEffect, useRef } from "react";
-import { useOBS } from "../../lib/obs/context";
-import { useOBSEvent } from "../../lib/obs/useOBSEvent";
-import { parseOverlayEvent } from "../../lib/overlay";
-import type { TickerEntry } from "../../lib/obs/ticker";
-import { TickerEngine } from "./TickerEngine";
+import { useOverlayEvent } from "../../lib/useOverlayEvent.ts";
+import type { TickerEntry } from "../../lib/ticker.ts";
+import { TickerEngine } from "./TickerEngine.ts";
+import { createTickerItem } from "./createTickerItem.ts";
+import css from "./Ticker.module.css";
 
 interface TickerProps {
-  /** Headlines only run while the strip is on screen. */
   active: boolean;
   rotation: readonly TickerEntry[];
-  /** Reports the headline that just started, so controllers can follow along. */
-  onPlaying: (entryId: string) => void;
+  onPlaying: (entryId: string | null) => void;
 }
 
-/**
- * The scrolling headlines. Owns the element the engine paints into and keeps it
- * in step with the shared rotation; the strip around it is `Strip`.
- */
 export default function Ticker({ active, rotation, onPlaying }: TickerProps) {
-  const { obs } = useOBS();
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<TickerEngine | null>(null);
-
-  // The engine is built and rebuilt, and only knows about rotation *changes*,
-  // so it has to be handed the current one when it starts.
   const rotationRef = useRef(rotation);
+
   useEffect(() => {
     rotationRef.current = rotation;
-  });
+    engineRef.current?.setRotation(rotation);
+  }, [rotation]);
 
   useEffect(() => {
     if (!active) return;
-    const host = hostRef.current;
-    if (host === null) return;
-
-    const engine = new TickerEngine(host, { onPlaying });
-    engineRef.current = engine;
-    engine.setRotation(rotationRef.current);
-
+    let cancelled = false;
+    // Measure headlines only after the font has loaded.
+    void document.fonts.ready.then(() => {
+      if (cancelled || !hostRef.current) return;
+      const engine = new TickerEngine(
+        hostRef.current,
+        createTickerItem,
+        onPlaying,
+      );
+      engineRef.current = engine;
+      engine.setRotation(rotationRef.current);
+    });
     return () => {
-      engine.destroy();
+      cancelled = true;
+      engineRef.current?.destroy();
       engineRef.current = null;
     };
   }, [active, onPlaying]);
 
-  // Rotation edits never restart the headline that is on screen.
-  useEffect(() => {
-    engineRef.current?.setRotation(rotation);
-  }, [rotation]);
-
-  // "Restart ticker" from any controller.
-  useOBSEvent(obs, "CustomEvent", (payload) => {
-    if (parseOverlayEvent(payload)?.type === "restart-ticker") {
-      engineRef.current?.restart();
-    }
+  useOverlayEvent((event) => {
+    if (event.type === "restart-ticker") engineRef.current?.restart();
   });
 
-  return <div className="ticker-host" ref={hostRef} />;
+  return <div className={css.host} ref={hostRef} />;
 }

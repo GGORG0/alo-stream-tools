@@ -1,13 +1,11 @@
-/** One headline in the ticker rotation. */
+import { isRecord } from "./validation.ts";
+
 export type TickerEntry = {
-  /** Stable id, so the overlay can keep its place when the list is edited. */
   id: string;
-  /** Optional small label shown before the headline. */
   tag?: string;
   text: string;
 };
 
-/** Shown until the controller has its own rotation stored. */
 export const DEFAULT_ROTATION: TickerEntry[] = [
   { id: "welcome", tag: "Alo", text: "Welcome to ALO Stream Tools" },
   {
@@ -22,25 +20,29 @@ export const DEFAULT_ROTATION: TickerEntry[] = [
   },
 ];
 
-/** Tolerant parse of whatever another client (or an older version) stored. */
 export function parseRotation(value: unknown): TickerEntry[] {
   if (!Array.isArray(value)) return DEFAULT_ROTATION;
 
   const entries: TickerEntry[] = [];
+  const ids = new Set<string>();
   value.forEach((raw, index) => {
-    if (typeof raw !== "object" || raw === null) return;
-    const data = raw as Record<string, unknown>;
+    if (!isRecord(raw)) return;
+    const data = raw;
     if (typeof data.text !== "string") return;
 
     const text = data.text.trim();
     if (text === "") return;
 
     const tag = typeof data.tag === "string" ? data.tag.trim() : "";
+    const candidate =
+      typeof data.id === "string" && data.id.trim() !== ""
+        ? data.id
+        : `entry-${index}`;
+    let id = candidate;
+    while (ids.has(id)) id += `-${index}`;
+    ids.add(id);
     entries.push({
-      id:
-        typeof data.id === "string" && data.id !== ""
-          ? data.id
-          : `entry-${index}`,
+      id,
       text,
       ...(tag === "" ? {} : { tag }),
     });
@@ -57,10 +59,6 @@ export function createTickerEntry(text: string, tag = ""): TickerEntry {
   };
 }
 
-/**
- * Index of the entry that follows `lastId`, wrapping around. Unknown ids (the
- * entry was removed meanwhile) start the rotation from the top again.
- */
 export function nextRotationIndex(
   rotation: readonly TickerEntry[],
   lastId: string | null,
@@ -74,9 +72,10 @@ export function nextRotationIndex(
 
 export function insertRotationEntry(
   rotation: readonly TickerEntry[],
-  index: number,
+  beforeId: string | null,
   entry: TickerEntry,
 ): TickerEntry[] {
-  const at = Math.min(Math.max(index, 0), rotation.length);
+  const index = rotation.findIndex((item) => item.id === beforeId);
+  const at = index < 0 ? rotation.length : index;
   return [...rotation.slice(0, at), entry, ...rotation.slice(at)];
 }

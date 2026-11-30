@@ -1,31 +1,38 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useOBS } from "../../lib/obs/context";
-import { broadcastOverlayEvent } from "../../lib/overlay";
-import { OVERLAY_ID } from "./overlayId";
+import { useOBS } from "../../lib/obs/context.ts";
+import { broadcastOverlayEvent } from "../../lib/overlay.ts";
+import { useOverlayEvent } from "../../lib/useOverlayEvent.ts";
+import { OVERLAY_ID } from "./overlayId.ts";
 
-/**
- * Reports which headline the ticker just started, so controllers can show what
- * comes next. Stable on purpose: the ticker engine restarts if this changes.
- */
-export function useTickerPlayback(): (entryId: string) => void {
+export function useTickerPlayback(): (entryId: string | null) => void {
   const { call, isConnected } = useOBS();
   const connectedRef = useRef(isConnected);
+  const entryRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    connectedRef.current = isConnected;
-  });
-
-  return useCallback(
-    (entryId: string) => {
+  // Keep the callback stable so reconnecting does not restart the ticker.
+  const report = useCallback(
+    (entryId: string | null) => {
+      entryRef.current = entryId;
       if (!connectedRef.current) return;
       void broadcastOverlayEvent(call, {
         type: "ticker-playing",
         overlayId: OVERLAY_ID,
         entryId,
-      }).catch((err: unknown) => {
-        console.warn("[obs] could not report the ticker position", err);
+      }).catch((error: unknown) => {
+        console.warn("[obs] could not report the ticker position", error);
       });
     },
     [call],
   );
+
+  useEffect(() => {
+    connectedRef.current = isConnected;
+    if (isConnected) report(entryRef.current);
+  }, [isConnected, report]);
+
+  useOverlayEvent((event) => {
+    if (event.type === "request-presence") report(entryRef.current);
+  });
+
+  return report;
 }

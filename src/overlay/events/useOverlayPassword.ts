@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useOBS } from "../../lib/obs/context";
-import { DEFAULT_OBS_URL } from "../../lib/obs/useOBSWebSocket";
-import { OVERLAY_PASSWORD_EVENT } from "../../lib/overlay";
+import { useOBS } from "../../lib/obs/context.ts";
+import { DEFAULT_OBS_URL } from "../../lib/obs/useOBSWebSocket.ts";
+import { OVERLAY_PASSWORD_EVENT } from "../../lib/overlay.ts";
 
 export function useOverlayPassword(): void {
   const { connect, credentials } = useOBS();

@@ -9,9 +9,9 @@ import {
   Text,
 } from "@mantine/core";
 import { useState } from "react";
-import { useOverlayState } from "../lib/useOverlayState";
-import { useSecondNow } from "../lib/obs/useSecondNow";
-import { useTimerDisplay } from "../lib/obs/useTimerDisplay";
+import { useOverlayState } from "../lib/useOverlayState.ts";
+import { useSecondNow } from "../lib/useSecondNow.ts";
+import { useTimerDisplay } from "../lib/useTimerDisplay.ts";
 import {
   formatClock,
   formatCountdown,
@@ -19,8 +19,9 @@ import {
   resetTimer,
   setTimerDuration,
   startTimer,
+  timerStatus,
   type TimerStatus,
-} from "../lib/obs/timer";
+} from "../lib/timer.ts";
 
 const STATUS_COLOR: Record<TimerStatus, string> = {
   idle: "gray",
@@ -47,17 +48,22 @@ export default function ClockSection() {
   const seconds =
     draft?.seconds ?? Math.floor((timer.durationMs % 60_000) / 1000);
 
-  const applyDuration = () => {
-    setDraft(null);
-    void update({
-      timer: setTimerDuration(timer, (minutes * 60 + seconds) * 1000),
-    });
+  const applyDuration = async () => {
+    const saved = await update((current) => ({
+      timer: setTimerDuration(current.timer, (minutes * 60 + seconds) * 1000),
+    }));
+    if (saved) setDraft((current) => (current === draft ? null : current));
   };
 
   const toggleRunning = () => {
-    const at = Date.now();
-    void update({
-      timer: running ? pauseTimer(timer, at) : startTimer(timer, at),
+    void update((current) => {
+      const now = Date.now();
+      return {
+        timer:
+          timerStatus(current.timer, now) === "running"
+            ? pauseTimer(current.timer, now)
+            : startTimer(current.timer, now),
+      };
     });
   };
 
@@ -80,19 +86,17 @@ export default function ClockSection() {
         </Group>
 
         <Group justify="space-between" align="flex-end" wrap="nowrap">
-          <Stack gap={0}>
-            <Text
-              ff="monospace"
-              fz={36}
-              fw={700}
-              lh={1.1}
-              c={mode === "timer" && status === "done" ? "red" : undefined}
-            >
-              {mode === "timer"
-                ? formatCountdown(remainingMs)
-                : formatClock(new Date(now))}
-            </Text>
-          </Stack>
+          <Text
+            ff="monospace"
+            fz={36}
+            fw={700}
+            lh={1.1}
+            c={mode === "timer" && status === "done" ? "red" : undefined}
+          >
+            {mode === "timer"
+              ? formatCountdown(remainingMs)
+              : formatClock(new Date(now))}
+          </Text>
           {mode === "timer" && (
             <Badge variant="light" color={STATUS_COLOR[status]}>
               {status}
@@ -108,10 +112,11 @@ export default function ClockSection() {
                 min={0}
                 max={599}
                 allowNegative={false}
+                allowDecimal={false}
                 value={minutes}
                 onChange={(value) =>
                   setDraft({
-                    minutes: Math.max(0, Number(value) || 0),
+                    minutes: Math.min(599, Math.max(0, Number(value) || 0)),
                     seconds,
                   })
                 }
@@ -121,6 +126,7 @@ export default function ClockSection() {
                 min={0}
                 max={59}
                 allowNegative={false}
+                allowDecimal={false}
                 value={seconds}
                 onChange={(value) =>
                   setDraft({
@@ -138,7 +144,7 @@ export default function ClockSection() {
               >
                 {running ? "Pause" : status === "paused" ? "Resume" : "Start"}
               </Button>
-              <Button variant="default" onClick={applyDuration}>
+              <Button variant="default" onClick={() => void applyDuration()}>
                 Set
               </Button>
               {status !== "idle" && (

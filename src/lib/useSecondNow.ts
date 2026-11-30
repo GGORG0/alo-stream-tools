@@ -1,10 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/**
- * The wall clock, truncated to the second and updated exactly on second
- * boundaries. The snapshot only changes once per second, so a component using
- * this renders once per second — never in between.
- */
 const subscribers = new Set<() => void>();
 let timeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -51,7 +46,6 @@ function getSnapshot(): number {
   return snapshot;
 }
 
-/** Current time in epoch ms, truncated to the second. */
 export function useSecondNow(): number {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

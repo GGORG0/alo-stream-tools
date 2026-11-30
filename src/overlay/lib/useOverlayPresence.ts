@@ -1,24 +1,16 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useOBS } from "../../lib/obs/context";
-import { useOBSEvent } from "../../lib/obs/useOBSEvent";
-import { isRunningInOBS } from "./obsStudio";
-import { OVERLAY_ID } from "./overlayId";
+import { useOBS } from "../../lib/obs/context.ts";
+import { useOverlayEvent } from "../../lib/useOverlayEvent.ts";
+import { isRunningInOBS } from "./obsStudio.ts";
+import { OVERLAY_ID } from "./overlayId.ts";
 import {
   broadcastOverlayEvent,
-  parseOverlayEvent,
+  OVERLAY_HEARTBEAT_MS,
   type OverlayDescriptor,
-} from "../../lib/overlay";
+} from "../../lib/overlay.ts";
 
-/** How often an overlay announces itself while it is connected. */
-export const OVERLAY_HEARTBEAT_MS = 5_000;
-
-/**
- * Announces this overlay so controllers can list the overlays that are actually
- * running. Repeated, because announcements are missed while a controller is
- * reconnecting, and repeated on demand when one asks.
- */
 export function useOverlayPresence(): void {
-  const { obs, call, isConnected } = useOBS();
+  const { call, isConnected } = useOBS();
   const descriptorRef = useRef<OverlayDescriptor>({
     id: OVERLAY_ID,
     inOBS: isRunningInOBS(),
@@ -42,7 +34,7 @@ export function useOverlayPresence(): void {
   }, [announce, isConnected]);
 
   // A controller asked who is out there.
-  useOBSEvent(obs, "CustomEvent", (payload) => {
-    if (parseOverlayEvent(payload)?.type === "request-presence") announce();
+  useOverlayEvent((event) => {
+    if (event.type === "request-presence") announce();
   });
 }

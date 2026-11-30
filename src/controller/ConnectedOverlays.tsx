@@ -1,13 +1,12 @@
 import { Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
-import { overlayColor, shortOverlayId } from "../lib/overlayColor";
-import type { ConnectedOverlay } from "../lib/useConnectedOverlays";
+import { overlayColor, shortOverlayId } from "../lib/overlayColor.ts";
+import type { ConnectedOverlay } from "../lib/useConnectedOverlays.ts";
 
 interface ConnectedOverlaysProps {
   overlays: ConnectedOverlay[];
   onRefresh: () => void;
 }
 
-/** Each overlay gets a colour picked from its id, used here and in the rotation. */
 export default function ConnectedOverlays({
   overlays,
   onRefresh,

@@ -13,3 +13,18 @@
 .devdialog input {
   width: 200px;
 }
+
+.form {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}
+
+.error {
+  color: #b00;
+}

@@ -9,15 +9,13 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { DEFAULT_OBS_URL } from "../lib/obs/useOBSWebSocket";
-import { useOBS } from "../lib/obs/context";
+import { DEFAULT_OBS_URL, isWebSocketUrl } from "../lib/obs/credentials.ts";
+import { useOBS } from "../lib/obs/context.ts";
 
 interface ConnectFormValues {
   url: string;
   password: string;
 }
-
-const WS_URL_PATTERN = /^wss?:\/\/\S+$/i;
 
 export default function ConnectCard() {
   const { credentials, status, error, connect, disconnect } = useOBS();
@@ -29,9 +27,9 @@ export default function ConnectCard() {
     },
     validate: {
       url: (value) =>
-        WS_URL_PATTERN.test(value.trim())
+        isWebSocketUrl(value)
           ? null
-          : "Enter a URL starting with ws:// or wss://",
+          : "Enter a valid WebSocket URL (ws:// or wss://)",
     },
   });
 

@@ -1,16 +1,10 @@
 import { createContext, useContext } from "react";
-import type { UseOBSWebSocketResult } from "./useOBSWebSocket";
+import type { UseOBSWebSocketResult } from "./useOBSWebSocket.ts";
 
-/** The single OBS websocket instance, shared through the controller tree. */
 export type OBSContextValue = UseOBSWebSocketResult;
 
 export const OBSContext = createContext<OBSContextValue | null>(null);
 
-/**
- * Access the shared OBS connection.
- *
- *   const { status, isConnected, connect, disconnect } = useOBS();
- */
 export function useOBS(): OBSContextValue {
   const value = useContext(OBSContext);
   if (value === null) {

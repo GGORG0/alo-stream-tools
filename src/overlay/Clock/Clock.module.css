@@ -6,14 +6,11 @@
   padding: 0 20px;
   width: max-content;
   align-self: stretch;
-  box-sizing: border-box;
-  margin-top: calc(var(--ticker-border, 7px) * -1);
-  border-top: var(--ticker-border, 7px) solid var(--accent);
+  margin-top: calc(var(--strip-border-width) * -1);
+  border-top: var(--strip-border-width) solid var(--accent);
 }
 
 .clock-digits {
-  font-size: 67px;
-  font-variation-settings: "wdth" 85;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 4px rgb(0 0 0 / 50%);

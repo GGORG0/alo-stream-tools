@@ -4,20 +4,13 @@ import {
   displayStatus,
   type TimerState,
   type TimerStatus,
-} from "./timer";
+} from "./timer.ts";
 
 export interface TimerDisplay {
-  /** Remaining time rounded up to the whole displayed second. */
   remainingMs: number;
   status: TimerStatus;
 }
 
-/**
- * The countdown as it is displayed. The snapshot is the rounded remaining time,
- * so it only changes when the digits change: one render per second, with the
- * tick scheduled on the very boundary the digits flip on. Two clients derive
- * that boundary from the same end time, so they flip together.
- */
 export function useTimerDisplay(timer: TimerState): TimerDisplay {
   const endsAt = timer.endsAt;
 

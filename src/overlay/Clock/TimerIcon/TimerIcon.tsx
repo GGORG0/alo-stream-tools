@@ -13,14 +13,17 @@ export default function TimerIcon({
   percent?: number;
   show?: boolean;
 }) {
-  const p = Math.min(100, Math.max(0, Number.isFinite(percent) ? percent : 0));
+  const progress = Math.min(
+    100,
+    Math.max(0, Number.isFinite(percent) ? percent : 0),
+  );
 
   const gap = 1.25;
   const fillR = Math.max(0, RING_R - STROKE_WIDTH / 2 - gap);
 
   const r = fillR / 2;
   const circumference = 2 * Math.PI * r;
-  const filled = (p / 100) * circumference;
+  const filled = (progress / 100) * circumference;
 
   return (
     <div className={clsx(css.timerIconContainer, show && css.show)}>
@@ -32,7 +35,7 @@ export default function TimerIcon({
         strokeWidth={STROKE_WIDTH}
         strokeLinecap="round"
         strokeLinejoin="round"
-        role="img"
+        aria-hidden="true"
         className={css.timerIcon}
       >
         <line x1="10" x2="14" y1="2" y2="2" />

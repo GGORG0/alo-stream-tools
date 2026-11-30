@@ -1,24 +1,19 @@
 import css from "./Clock.module.css";
-import TimerIcon from "./TimerIcon/TimerIcon";
-import { useSecondNow } from "../../lib/obs/useSecondNow";
-import { useTimerDisplay } from "../../lib/obs/useTimerDisplay";
+import TimerIcon from "./TimerIcon/TimerIcon.tsx";
+import { useSecondNow } from "../../lib/useSecondNow.ts";
+import { useTimerDisplay } from "../../lib/useTimerDisplay.ts";
 import {
   formatClock,
   formatCountdown,
   type ClockMode,
   type TimerState,
-} from "../../lib/obs/timer";
+} from "../../lib/timer.ts";
 
 interface ClockProps {
   mode: ClockMode;
   timer: TimerState;
 }
 
-/**
- * Tells the time or counts down, depending on the shared mode. Both are derived
- * from a time grid every client shares, so the overlay and the controller
- * monitor always show the same digits.
- */
 export default function Clock({ mode, timer }: ClockProps) {
   const now = useSecondNow();
   const { remainingMs } = useTimerDisplay(timer);

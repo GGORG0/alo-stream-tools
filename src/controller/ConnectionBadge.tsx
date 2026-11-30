@@ -1,5 +1,5 @@
 import { Badge } from "@mantine/core";
-import type { OBSConnectionStatus } from "../lib/obs/useOBSWebSocket";
+import type { OBSConnectionStatus } from "../lib/obs/useOBSWebSocket.ts";
 
 const STATUS_LABEL: Record<OBSConnectionStatus, string> = {
   disconnected: "Disconnected",

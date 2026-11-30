@@ -6,6 +6,7 @@ export default function Emblem({ show = true }: { show?: boolean }) {
   return (
     <img
       src={logo}
+      alt="ALO"
       className={clsx(css.logo, show && css.show)}
       width={115}
       height={115}

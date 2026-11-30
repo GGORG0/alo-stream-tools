@@ -1,27 +1,19 @@
 import clsx from "clsx";
-import { useEffect, useState } from "react";
-import Clock from "../Clock/Clock";
-import Dots from "../Dots/Dots";
-import Ticker from "../Ticker/Ticker";
+import { useState } from "react";
+import Clock from "../Clock/Clock.tsx";
+import Ticker from "../Ticker/Ticker.tsx";
 import css from "./Strip.module.css";
-import type { TickerEntry } from "../../lib/obs/ticker";
-import type { ClockMode, TimerState } from "../../lib/obs/timer";
-
-/** Matches the strip transition in Strip.module.css. */
-const ENTER_MS = 440;
+import type { TickerEntry } from "../../lib/ticker.ts";
+import type { ClockMode, TimerState } from "../../lib/timer.ts";
 
 interface StripProps {
-  clockOnly?: boolean;
+  clockOnly: boolean;
   mode: ClockMode;
   timer: TimerState;
   rotation: readonly TickerEntry[];
-  onPlaying: (entryId: string) => void;
+  onPlaying: (entryId: string | null) => void;
 }
 
-/**
- * The bar along the bottom: clock, accent line and the viewport the headlines
- * scroll through. It slides in and out when clock-only mode is toggled.
- */
 export default function Strip({
   clockOnly,
   mode,
@@ -29,23 +21,27 @@ export default function Strip({
   rotation,
   onPlaying,
 }: StripProps) {
-  // Headlines only run once the bar has slid in, and keep running while it
-  // slides away on the way out — the delay covers both directions.
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setActive(!clockOnly), ENTER_MS);
-    return () => clearTimeout(timer);
-  }, [clockOnly]);
+  const [active, setActive] = useState(!clockOnly);
 
   return (
     <div className={clsx(css.strip, clockOnly && css.clockOnly)}>
       <Clock mode={mode} timer={timer} />
       <div className={css.clip}>
-        <div className={css.viewport}>
+        <div
+          className={css.viewport}
+          onTransitionEnd={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              event.propertyName === "transform"
+            ) {
+              setActive(!clockOnly);
+            }
+          }}
+        >
           <Ticker active={active} rotation={rotation} onPlaying={onPlaying} />
           <div className={css.leftGradient} />
           <div className={css.dotsContainer}>
-            <Dots />
+            <div className={css.dots} />
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Button, Group, Title } from "@mantine/core";
-import ConnectionBadge from "./ConnectionBadge";
-import { useOBS } from "../lib/obs/context";
+import ConnectionBadge from "./ConnectionBadge.tsx";
+import { useOBS } from "../lib/obs/context.ts";
 
 export default function Header() {
   const { status, error, isConnected, disconnect } = useOBS();

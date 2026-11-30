@@ -1,27 +1,42 @@
-import { Loader, Stack } from "@mantine/core";
-import ClockSection from "./ClockSection";
-import ConnectCard from "./ConnectCard";
-import ConnectedOverlays from "./ConnectedOverlays";
-import OverlayControls from "./OverlayControls";
-import RotationSection from "./RotationSection";
-import { useOBS } from "../lib/obs/context";
-import { useConnectedOverlays } from "../lib/useConnectedOverlays";
+import { Alert, Button, Loader, Stack, Text } from "@mantine/core";
+import ClockSection from "./ClockSection.tsx";
+import ConnectCard from "./ConnectCard.tsx";
+import ConnectedOverlays from "./ConnectedOverlays.tsx";
+import OverlayControls from "./OverlayControls.tsx";
+import RotationSection from "./RotationSection.tsx";
+import { useOverlayState } from "../lib/useOverlayState.ts";
+import { useOverlayStore } from "../lib/state/context.ts";
+import { useOBS } from "../lib/obs/context.ts";
+import { useConnectedOverlays } from "../lib/useConnectedOverlays.ts";
 
 export default function ControllerBody() {
-  const { isConnected, status, error } = useOBS();
-  // One presence tracker for the whole body, shared by both cards.
+  const { isConnected } = useOBS();
+  const { loading, saving, error: stateError } = useOverlayState();
+  const store = useOverlayStore();
   const { overlays, refresh } = useConnectedOverlays();
 
-  if (status === "disconnected" || error !== null) {
-    return <ConnectCard />;
-  }
-
-  if (!isConnected) {
-    return <Loader />;
-  }
+  if (!isConnected) return <ConnectCard />;
+  if (loading) return <Loader />;
 
   return (
     <Stack gap="md">
+      {stateError && (
+        <Alert color="red" title="Overlay state could not be synchronized">
+          {stateError.message}
+          <Button
+            size="xs"
+            variant="subtle"
+            onClick={() => void store.connect()}
+          >
+            Reload from OBS
+          </Button>
+        </Alert>
+      )}
+      {saving && (
+        <Text size="xs" c="dimmed" role="status">
+          Saving changes…
+        </Text>
+      )}
       <ClockSection />
       <OverlayControls />
       <RotationSection overlays={overlays} />

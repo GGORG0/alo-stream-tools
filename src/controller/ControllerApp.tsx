@@ -1,7 +1,7 @@
 import { AppShell, Container } from "@mantine/core";
-import ControllerBody from "./ControllerBody";
-import Header from "./Header";
-import OverlayBridge from "./OverlayBridge";
+import ControllerBody from "./ControllerBody.tsx";
+import Header from "./Header.tsx";
+import OverlayBridge from "./OverlayBridge.tsx";
 
 export default function ControllerApp() {
   return (

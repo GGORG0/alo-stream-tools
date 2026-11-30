@@ -1,5 +1,5 @@
 import { Card, Stack, Switch, Text } from "@mantine/core";
-import { useOverlayState } from "../lib/useOverlayState";
+import { useOverlayState } from "../lib/useOverlayState.ts";
 
 export default function OverlayControls() {
   const { state, update } = useOverlayState();
