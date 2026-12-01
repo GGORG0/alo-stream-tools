@@ -1,14 +1,14 @@
 .indicators {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: 4px;
+  gap: 0.125rem;
+  width: 0.25rem;
   align-self: stretch;
   flex: none;
 }
 
 .indicator {
   flex: 1;
-  min-height: 3px;
-  border-radius: 2px;
+  min-height: 0.1875rem;
+  border-radius: 0.125rem;
 }

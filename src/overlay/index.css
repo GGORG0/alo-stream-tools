@@ -4,8 +4,8 @@
   --overlay-width: min(100vw, calc(100vh * 16 / 9));
   --overlay-height: calc(var(--overlay-width) * 9 / 16);
 
-  font: 18px/145% var(--overlay-font);
-  letter-spacing: 0.18px;
+  font: 1.125rem/1.45 var(--overlay-font);
+  letter-spacing: 0.01em;
   color-scheme: light dark;
   color: #08060d;
   font-synthesis: none;

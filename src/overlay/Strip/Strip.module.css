@@ -9,6 +9,9 @@
   display: flex;
   align-items: center;
   font-size: 67px;
+
+  /* Preserve the compact line box previously inherited from the root. */
+  line-height: 1.45rem;
   font-variation-settings: "wdth" 85;
 }
 
