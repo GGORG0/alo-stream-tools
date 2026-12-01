@@ -6,14 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "pnpm run lint:js; pnpm run lint:css",
+    "lint": "pnpm run lint:js && pnpm run lint:css",
     "lint:js": "oxlint --max-warnings=0",
     "lint:css": "stylelint \"**/*.css\" --allow-empty-input --max-warnings=0",
-    "lint:fix": "pnpm run lint:js --fix; pnpm run lint:css --fix",
+    "lint:fix": "pnpm run lint:js --fix && pnpm run lint:css --fix",
     "preview": "vite preview",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test": "node --test --test-isolation=none tests/*.test.ts",
+    "check": "pnpm fmt:check && pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
     "@fontsource-variable/saira": "^5.3.0",
@@ -39,9 +41,6 @@
     "oxc-transform-react": "^0.158.0",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.94.0",
-    "postcss": "^8.5.34",
-    "postcss-preset-mantine": "^1.18.0",
-    "postcss-simple-vars": "^7.0.1",
     "stylelint": "^18.1.0",
     "stylelint-config-standard": "^41.1.0",
     "typescript": "~7.0.2",
